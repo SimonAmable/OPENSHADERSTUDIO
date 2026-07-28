@@ -10,12 +10,13 @@ if (!target.startsWith(`${root}\\`) && !target.startsWith(`${root}/`)) {
 }
 
 await rm(target, { recursive: true, force: true });
-await cp(source, target, { recursive: true });
 await mkdir(resolve(target, "server"), { recursive: true });
+await cp(source, resolve(target, "server"), { recursive: true });
+await cp(resolve(source, "assets"), resolve(target, "static"), { recursive: true });
 await mkdir(resolve(target, ".openai"), { recursive: true });
 await writeFile(
   resolve(target, "server", "index.js"),
-  'export { default } from "../worker.js";\n',
+  'export { default } from "./worker.js";\n',
   "utf8",
 );
 await writeFile(
