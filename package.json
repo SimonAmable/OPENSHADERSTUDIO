@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "next build && opennextjs-cloudflare build --skipNextBuild && node scripts/stage-sites-build.mjs",
+    "build": "next build && node scripts/stage-sites-build.mjs",
     "start": "next start",
     "lint": "eslint .",
     "previews": "node scripts/generate-shader-previews.mjs",
@@ -16,7 +16,6 @@
   "dependencies": {
     "@hugeicons/core-free-icons": "^4.2.2",
     "@hugeicons/react": "^1.1.9",
-    "@opennextjs/cloudflare": "^1.20.2",
     "@paper-design/shaders-react": "^0.0.77",
     "@radix-ui/react-tooltip": "^1.2.12",
     "@react-three/drei": "^10.7.7",
