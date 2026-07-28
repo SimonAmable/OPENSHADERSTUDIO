@@ -223,6 +223,8 @@ export type Recipe = {
   offsetY: number;
   seed: number;
   smoothBlend: boolean;
+  /** Selected official Paper preset for the active Paper shader or media material. */
+  paperPreset: number;
   cursorEnabled: boolean;
   cursorEffect: CursorEffect;
   cursorStrength: number;

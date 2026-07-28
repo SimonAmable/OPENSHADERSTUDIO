@@ -14,6 +14,7 @@ import { buildMediaPreviewRecipe, buildAsciiPreviewRecipe, buildThreeMaterialPre
 import { exportAsciiPng } from "./ascii-export";
 import { exportThreePng } from "./three-canvas";
 import { isPaperMediaFilter, isVfxMediaFilter } from "./media-catalog";
+import { paperShaderPresetProps } from "./paper-surface-presets";
 import type { MediaFilterId, Recipe, SavedPalette, ThemeOption, MockupSettings, Tab, ThreeMaterialId, ThreeObjectId } from "./types";
 import { recordCanvasAnimation as encodeCanvasAnimation, exportExtensionForMime, exportVideoBitrate } from "./video-encoder";
 
@@ -200,6 +201,7 @@ export const defaultRecipe: Recipe = {
   threeEnvironment: "nocturne", threePedestal: true, threeOpenBackground: "solid",
   palette: ["#060914", "#273dff", "#00ddff", "#e8fbff"],
   intensity: .76, zoom: 1.02, warp: .2, contrast: .56, speed: 1, drift: .5, blur: 0, animate: true, reverse: false, grain: .045, rotate: 0, offsetX: 0, offsetY: 0, seed: 1, smoothBlend: false,
+  paperPreset: 0,
   cursorEnabled: true, cursorEffect: "spotlight", cursorStrength: .5, cursorRadius: .5, glsl: fragmentShader,
 };
 
@@ -218,6 +220,7 @@ export const appPresets: Recipe[] = [{
   blur: 0, animate: true, reverse: true, grain: 0.023892210393196545,
   rotate: 0.36931710255198746, offsetX: -0.059887687089624886, offsetY: 0.3715470181698023,
   seed: 25330, smoothBlend: false, cursorEnabled: true, cursorEffect: "ripple",
+  paperPreset: 0,
   cursorStrength: 0.3266945243299727, cursorRadius: 0.5646328144774306, glsl: fragmentShader,
 }];
 
@@ -425,50 +428,52 @@ export function paperProps(recipe: Recipe, frozen: boolean, cursor: PaperCursorO
   const swirl = { swirl: recipe.warp * 0.65 };
   const grainOverlay = { grainOverlay: recipe.grain };
 
+  let props: Record<string, unknown>;
   switch (recipe.style) {
     case 14:
-      return { ...shared, ...distortion, ...swirl, ...grainOverlay, grainMixer: recipe.grain * 0.7, colors: palette };
+      props = { ...shared, ...distortion, ...swirl, ...grainOverlay, grainMixer: recipe.grain * 0.7, colors: palette }; break;
     case 15:
-      return { ...shared, ...grainOverlay, grainMixer: recipe.grain * 0.7, waveX: recipe.warp * 0.6, waveY: recipe.warp * 0.45, waveXShift: (recipe.seed % 100) / 100, waveYShift: ((recipe.seed * 7) % 100) / 100, mixing: softness, colors: palette, positions: recipe.seed % 100 };
+      props = { ...shared, ...grainOverlay, grainMixer: recipe.grain * 0.7, waveX: recipe.warp * 0.6, waveY: recipe.warp * 0.45, waveXShift: (recipe.seed % 100) / 100, waveYShift: ((recipe.seed * 7) % 100) / 100, mixing: softness, colors: palette, positions: recipe.seed % 100 }; break;
     case 16:
-      return { ...shared, ...distortion, ...grainOverlay, grainMixer: recipe.grain * 0.5, mixing: softness, ...paperBackAndColors(palette) };
+      props = { ...shared, ...distortion, ...grainOverlay, grainMixer: recipe.grain * 0.5, mixing: softness, ...paperBackAndColors(palette) }; break;
     case 17:
-      return { ...shared, ...paperTwoColor(palette), size: 1 + recipe.warp * 4 };
+      props = { ...shared, ...paperTwoColor(palette), size: 1 + recipe.warp * 4 }; break;
     case 18:
-      return { ...shared, ...paperBackAndColors(palette), intensity: recipe.warp, noise: recipe.grain, softness };
+      props = { ...shared, ...paperBackAndColors(palette), intensity: recipe.warp, noise: recipe.grain, softness }; break;
     case 19:
-      return { ...shared, ...paperBackAndColors(palette), spreading: recipe.warp * 0.7, size: 0.3 + recipe.intensity * 0.5, stepsPerColor: recipe.smoothBlend ? 2 : 1 };
+      props = { ...shared, ...paperBackAndColors(palette), spreading: recipe.warp * 0.7, size: 0.3 + recipe.intensity * 0.5, stepsPerColor: recipe.smoothBlend ? 2 : 1 }; break;
     case 20:
-      return { ...shared, colorBack: palette[0], colorFill: palette.at(-1) ?? palette[0], colorStroke: palette[Math.max(1, palette.length - 2)] ?? palette[0], dotSize: 4 + recipe.intensity * 12, sizeRange: recipe.warp * 0.6, opacityRange: recipe.contrast * 0.4 };
+      props = { ...shared, colorBack: palette[0], colorFill: palette.at(-1) ?? palette[0], colorStroke: palette[Math.max(1, palette.length - 2)] ?? palette[0], dotSize: 4 + recipe.intensity * 12, sizeRange: recipe.warp * 0.6, opacityRange: recipe.contrast * 0.4 }; break;
     case 21:
-      return { ...shared, ...distortion, ...swirl, colors: palette, softness, swirlIterations: 2 + recipe.drift * 10 };
+      props = { ...shared, ...distortion, ...swirl, colors: palette, softness, swirlIterations: 2 + recipe.drift * 10 }; break;
     case 22:
-      return { ...shared, ...paperTwoColor(palette), distortion: recipe.warp, noise: recipe.grain, softness };
+      props = { ...shared, ...paperTwoColor(palette), distortion: recipe.warp, noise: recipe.grain, softness }; break;
     case 23:
-      return { ...shared, ...paperBackAndColors(palette), twist: recipe.warp * 0.8, noise: recipe.grain, softness, bandCount: 3 + recipe.drift * 8 };
+      props = { ...shared, ...paperBackAndColors(palette), twist: recipe.warp * 0.8, noise: recipe.grain, softness, bandCount: 3 + recipe.drift * 8 }; break;
     case 24:
-      return { ...shared, ...paperTwoColor(palette), amplitude: recipe.intensity * 0.8, frequency: 0.5 + recipe.warp, spacing: 0.5 + recipe.drift, softness };
+      props = { ...shared, ...paperTwoColor(palette), amplitude: recipe.intensity * 0.8, frequency: 0.5 + recipe.warp, spacing: 0.5 + recipe.drift, softness }; break;
     case 25:
-      return { ...shared, colorBack: palette[0], colorMid: mid, colorFront: palette.at(-1) ?? palette[0], brightness: 0.35 + recipe.intensity * 0.65, contrast: 0.2 + recipe.contrast * 0.8 };
+      props = { ...shared, colorBack: palette[0], colorMid: mid, colorFront: palette.at(-1) ?? palette[0], brightness: 0.35 + recipe.intensity * 0.65, contrast: 0.2 + recipe.contrast * 0.8 }; break;
     case 26:
-      return { ...shared, ...paperTwoColor(palette), proportion: 0.35 + recipe.intensity * 0.3, softness, lacunarity: 1.5 + recipe.warp * 5, persistence: 0.35 + recipe.contrast * 0.55 };
+      props = { ...shared, ...paperTwoColor(palette), proportion: 0.35 + recipe.intensity * 0.3, softness, lacunarity: 1.5 + recipe.warp * 5, persistence: 0.35 + recipe.contrast * 0.55 }; break;
     case 27:
-      return { ...shared, colors: palette, stepsPerColor: recipe.smoothBlend ? 2 : 1, softness };
+      props = { ...shared, colors: palette, stepsPerColor: recipe.smoothBlend ? 2 : 1, softness }; break;
     case 28:
-      return { ...shared, colorGap: palette[0], colorGlow: palette.at(-1) ?? palette[0], colors: palette.length > 2 ? palette.slice(1, -1) : palette.slice(1), distortion: Math.min(0.5, recipe.warp * 0.5), glow: recipe.intensity * 0.8, stepsPerColor: recipe.smoothBlend ? 2 : 1 };
+      props = { ...shared, colorGap: palette[0], colorGlow: palette.at(-1) ?? palette[0], colors: palette.length > 2 ? palette.slice(1, -1) : palette.slice(1), distortion: Math.min(0.5, recipe.warp * 0.5), glow: recipe.intensity * 0.8, stepsPerColor: recipe.smoothBlend ? 2 : 1 }; break;
     case 29:
-      return { ...shared, ...paperBackAndColors(palette), intensity: recipe.intensity, bloom: recipe.contrast, smoke: recipe.grain * 2, softness };
+      props = { ...shared, ...paperBackAndColors(palette), intensity: recipe.intensity, bloom: recipe.contrast, smoke: recipe.grain * 2, softness }; break;
     case 30:
-      return { ...shared, ...paperBackAndColors(palette), size: 0.2 + recipe.intensity * 0.55, count: Math.round(4 + recipe.warp * 12) };
+      props = { ...shared, ...paperBackAndColors(palette), size: 0.2 + recipe.intensity * 0.55, count: Math.round(4 + recipe.warp * 12) }; break;
     case 31:
-      return { ...shared, ...paperBackAndColors(palette), density: 1 + recipe.drift * 3, gradient: recipe.smoothBlend ? 1 : 0.35, blur: recipe.grain * 2 };
+      props = { ...shared, ...paperBackAndColors(palette), density: 1 + recipe.drift * 3, gradient: recipe.smoothBlend ? 1 : 0.35, blur: recipe.grain * 2 }; break;
     case 32:
-      return { ...shared, ...paperBackAndColors(palette), noiseScale: 0.5 + recipe.warp * 2, thickness: 0.15 + recipe.intensity * 0.35, radius: 0.3 + recipe.contrast * 0.4 };
+      props = { ...shared, ...paperBackAndColors(palette), noiseScale: 0.5 + recipe.warp * 2, thickness: 0.15 + recipe.intensity * 0.35, radius: 0.3 + recipe.contrast * 0.4 }; break;
     case 33:
-      return { ...shared, colorBack: palette[0], colorBloom: palette.at(-1) ?? palette[0], colors: palette.slice(1).slice(0, 7), intensity: recipe.intensity, bloom: recipe.contrast, density: 0.3 + recipe.warp * 0.5, spotty: recipe.grain * 2 };
+      props = { ...shared, colorBack: palette[0], colorBloom: palette.at(-1) ?? palette[0], colors: palette.slice(1).slice(0, 7), intensity: recipe.intensity, bloom: recipe.contrast, density: 0.3 + recipe.warp * 0.5, spotty: recipe.grain * 2 }; break;
     default:
-      return { ...shared, ...paperBackAndColors(palette) };
+      props = { ...shared, ...paperBackAndColors(palette) };
   }
+  return { ...paperShaderPresetProps(recipe.style, recipe.paperPreset), ...props };
 }
 
 export function formatPaperPropsForExport(recipe: Recipe) {

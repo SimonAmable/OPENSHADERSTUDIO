@@ -115,6 +115,7 @@ export function normalizeRecipe(input: Partial<Recipe> & { id?: string; name?: s
     offsetY: typeof input.offsetY === "number" ? input.offsetY : 0,
     seed: typeof input.seed === "number" ? input.seed : 1,
     smoothBlend: typeof input.smoothBlend === "boolean" ? input.smoothBlend : false,
+    paperPreset: typeof input.paperPreset === "number" && input.paperPreset >= 0 ? Math.floor(input.paperPreset) : 0,
     cursorEnabled: typeof input.cursorEnabled === "boolean" ? input.cursorEnabled : true,
     cursorEffect: input.cursorEffect ?? "spotlight",
     cursorStrength: typeof input.cursorStrength === "number" ? input.cursorStrength : .5,

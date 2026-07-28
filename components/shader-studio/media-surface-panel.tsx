@@ -3,6 +3,8 @@ import { defaultRecipe } from "./canvas";
 import type { Recipe } from "./types";
 import { getMediaFilter } from "./media-catalog";
 import { getMediaSurfaceProfile, mediaSurfaceResetFields, type SurfaceSliderDef } from "./media-surface-controls";
+import { applyPaperMediaPreset, getPaperMediaPresets } from "./paper-surface-presets";
+import { isPaperMediaFilter } from "./media-catalog";
 import { Slider } from "./slider";
 
 function SurfaceSlider({ def, recipe, onChange }: { def: SurfaceSliderDef; recipe: Recipe; onChange: (update: Partial<Recipe>) => void }) {
@@ -23,11 +25,30 @@ function SurfaceSlider({ def, recipe, onChange }: { def: SurfaceSliderDef; recip
 export function MediaSurfacePanel({ recipe, onChange }: { recipe: Recipe; onChange: (update: Partial<Recipe>) => void }) {
   const filter = getMediaFilter(recipe.mediaFilter);
   const profile = getMediaSurfaceProfile(recipe.mediaFilter);
+  const presets = isPaperMediaFilter(recipe.mediaFilter) ? getPaperMediaPresets(recipe.mediaFilter) : [];
 
   return (
     <div className="panel-content">
       <p className="helper">{profile.helper}</p>
       <div className="media-surface-filter-tag">{filter.label}</div>
+      {presets.length > 0 && (
+        <section className="surface-presets" aria-label={`${filter.label} surface presets`}>
+          <h3>Presets</h3>
+          <div className="surface-preset-grid">
+            {presets.map((preset, index) => (
+              <button
+                key={preset.name}
+                type="button"
+                className={recipe.paperPreset === index ? "selected" : ""}
+                onClick={() => onChange(applyPaperMediaPreset(recipe, index))}
+                aria-pressed={recipe.paperPreset === index}
+              >
+                {preset.name}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {profile.effect.map((def) => (
         <SurfaceSlider key={def.field} def={def} recipe={recipe} onChange={onChange} />

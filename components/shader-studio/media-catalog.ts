@@ -1,5 +1,6 @@
 import type { MediaEngine, MediaFilterId, Recipe } from "./types";
 import { defaultSampleId } from "./samples";
+import { paperMediaPresetProps } from "./paper-surface-presets";
 
 export type MediaFilterDef = {
   id: MediaFilterId;
@@ -102,9 +103,10 @@ export function mediaPaperProps(recipe: Recipe, frozen: boolean, image: string) 
     frame: recipe.seed,
   };
 
+  let props: Record<string, unknown>;
   switch (recipe.mediaFilter) {
     case "paper-water":
-      return {
+      props = {
         ...shared,
         colorBack: palette[0],
         colorHighlight: palette.at(-1) ?? "#ffffff",
@@ -114,9 +116,9 @@ export function mediaPaperProps(recipe: Recipe, frozen: boolean, image: string) 
         edges: recipe.contrast,
         layering: recipe.drift,
         size: 0.4 + recipe.zoom,
-      };
+      }; break;
     case "paper-fluted-glass":
-      return {
+      props = {
         ...shared,
         colorBack: palette[0],
         colorShadow: palette[1] ?? "#000000",
@@ -132,9 +134,9 @@ export function mediaPaperProps(recipe: Recipe, frozen: boolean, image: string) 
         edges: recipe.contrast,
         grainMixer: recipe.grain * 4,
         grainOverlay: recipe.grain * 2,
-      };
+      }; break;
     case "paper-texture":
-      return {
+      props = {
         ...shared,
         colorFront: palette.at(-1) ?? "#ffffff",
         colorBack: palette[0],
@@ -146,9 +148,9 @@ export function mediaPaperProps(recipe: Recipe, frozen: boolean, image: string) 
         drops: recipe.grain * 4,
         seed: recipe.seed,
         fade: Math.min(1, recipe.blur / 20),
-      };
+      }; break;
     case "paper-image-dithering":
-      return {
+      props = {
         ...shared,
         colorBack: palette[0],
         colorFront: palette.at(-1) ?? "#ffffff",
@@ -157,25 +159,25 @@ export function mediaPaperProps(recipe: Recipe, frozen: boolean, image: string) 
         size: 1 + recipe.warp * 4,
         colorSteps: Math.max(2, Math.round(2 + recipe.intensity * 6)),
         inverted: recipe.reverse,
-      };
+      }; break;
     case "paper-halftone-dots":
-      return {
+      props = {
         ...shared,
         colorBack: palette[0],
         colorFront: palette.at(-1) ?? "#ffffff",
         type: "dots",
         grid: 8 + recipe.warp * 24,
         size: 0.4 + recipe.intensity * 0.8,
-      };
+      }; break;
     case "paper-halftone-cmyk":
-      return {
+      props = {
         ...shared,
         type: "cmyk",
         grid: 6 + recipe.warp * 20,
         size: 0.35 + recipe.intensity * 0.7,
-      };
+      }; break;
     case "paper-liquid-metal":
-      return {
+      props = {
         ...shared,
         colorBack: palette[0],
         colorTint: palette[1] ?? palette.at(-1) ?? "#c0c0c0",
@@ -187,16 +189,16 @@ export function mediaPaperProps(recipe: Recipe, frozen: boolean, image: string) 
         contour: recipe.contrast,
         angle: recipe.rotate * 40,
         liquidity: recipe.intensity,
-      };
+      }; break;
     case "paper-heatmap":
-      return {
+      props = {
         ...shared,
         colors: palette.slice(0, 5),
         soft: recipe.smoothBlend ? 1 : 0.3,
         intensity: recipe.intensity,
-      };
+      }; break;
     case "paper-gem-smoke":
-      return {
+      props = {
         ...shared,
         colorBack: palette[0],
         colorTint: palette[1] ?? "#88aaff",
@@ -204,8 +206,9 @@ export function mediaPaperProps(recipe: Recipe, frozen: boolean, image: string) 
         soft: recipe.smoothBlend ? 1 : 0.35,
         intensity: recipe.intensity,
         smoke: recipe.grain * 4 + recipe.warp,
-      };
+      }; break;
     default:
-      return shared;
+      props = shared;
   }
+  return { ...paperMediaPresetProps(recipe.mediaFilter, recipe.paperPreset), ...props };
 }

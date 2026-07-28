@@ -30,6 +30,7 @@ import { Slider } from "./shader-studio/slider";
 import { mediaFilterGroups, mediaFilterNames, mediaPaperProps, isPaperMediaFilter } from "./shader-studio/media-catalog";
 import { getMediaSurfaceSummary } from "./shader-studio/media-surface-controls";
 import { MediaSurfacePanel } from "./shader-studio/media-surface-panel";
+import { PaperSurfacePanel } from "./shader-studio/paper-surface-panel";
 import { createMediaPaperExportSurface, createVfxMediaExportSurface, renderMediaFrameToCanvas, resolveMediaImageForExport } from "./shader-studio/media-export";
 import { defaultMediaSource, resolveMediaSource, samplesForKind } from "./shader-studio/samples";
 import { asciiStyleGroups, asciiStyleNames } from "./shader-studio/ascii-catalog";
@@ -588,6 +589,8 @@ function VisualsPanel({
           <MediaSurfacePanel recipe={recipe} onChange={onChange} />
         ) : isScene ? (
           <ThreeSurfacePanel recipe={recipe} onChange={onChange} />
+        ) : isPaperStyle(recipe.style) ? (
+          <PaperSurfacePanel recipe={recipe} onChange={onChange} />
         ) : (
           <div className="panel-content">
             <p className="helper">Depth, texture, framing, and focus across the shader field.</p>
@@ -1109,10 +1112,10 @@ export function ShaderStudio() {
   const selectPreset = (name: string, style: number) => {
     setHistory((items) => [...items, recipe].slice(-50));
     setFuture([]);
-    setRecipe((current) => ({ ...current, kind: "shader", name, style, glsl: fragmentShader }));
+    setRecipe((current) => ({ ...current, kind: "shader", name, style, paperPreset: 0, glsl: fragmentShader }));
   };
   const selectMediaFilter = (id: MediaFilterId, label: string) => {
-    change({ kind: "media", mediaFilter: id, name: label, mediaSource: recipe.mediaSource ?? defaultMediaSource("media") });
+    change({ kind: "media", mediaFilter: id, name: label, paperPreset: 0, mediaSource: recipe.mediaSource ?? defaultMediaSource("media") });
   };
   const selectAsciiStyle = (id: AsciiStyleId, label: string) => {
     change({ kind: "ascii", asciiStyle: id, name: label, mediaSource: recipe.mediaSource ?? defaultMediaSource("ascii") });
