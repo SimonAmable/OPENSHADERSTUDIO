@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "next build && opennextjs-cloudflare build --skipNextBuild --noMinify && node scripts/stage-sites-build.mjs",
+    "build": "next build && opennextjs-cloudflare build --skipNextBuild && node scripts/stage-sites-build.mjs",
     "start": "next start",
     "lint": "eslint .",
     "previews": "node scripts/generate-shader-previews.mjs",
