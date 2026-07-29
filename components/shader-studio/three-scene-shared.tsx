@@ -1,9 +1,8 @@
 "use client";
 
-import { Environment, useGLTF } from "@react-three/drei";
+import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import {
-  Suspense,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -401,12 +400,16 @@ export function SceneClearAlpha({ enabled }: { enabled: boolean }) {
   return null;
 }
 
-export function SceneEnvironment({ envPreset }: { envPreset: RoomTheme["envPreset"] }) {
-  return (
-    <Suspense fallback={null}>
-      <Environment preset={envPreset} background={false} />
-    </Suspense>
-  );
+export function SceneEnvironment({ envPreset: _envPreset }: { envPreset: RoomTheme["envPreset"] }) {
+  // Drei's named HDR presets download at runtime. A failed or offline request
+  // used to throw from the Canvas and block every scene export. The scene's
+  // own lighting rig already supplies the key, fill, and hemisphere lights,
+  // so retain a small neutral fill without making export depend on a network
+  // asset.
+  // Keep the prop in the public scene contract so existing presets remain
+  // compatible even though the local fallback no longer needs its URL.
+  void _envPreset;
+  return <ambientLight intensity={0.08} color="#dce6ff" />;
 }
 
 export function useSceneRenderedMarker() {

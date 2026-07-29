@@ -3,7 +3,7 @@ import { FlutedGlass, GemSmoke, HalftoneCmyk, HalftoneDots, Heatmap, ImageDither
 import type { ComponentType } from "react";
 import { drawPaperShaderToCanvas, type PaperExportSurface } from "./canvas";
 import { isPaperMediaFilter, mediaPaperProps } from "./media-catalog";
-import { MediaCanvas } from "./media-canvas";
+import { MediaCanvas, queryMediaCanvas } from "./media-canvas";
 import { resolveMediaSource } from "./samples";
 import type { MediaFilterId, Recipe } from "./types";
 
@@ -154,7 +154,10 @@ async function mountVfxMediaExportHost(recipe: Recipe, width: number, height: nu
   };
 
   for (let attempt = 0; attempt < 240; attempt += 1) {
-    const canvas = host.querySelector<HTMLCanvasElement>("[data-media-vfx-canvas]")
+    // VFX owns its render canvas at document level, rather than beneath the
+    // React host. Query through its public resolver so an export mount can
+    // find that canvas instead of polling its empty host forever.
+    const canvas = queryMediaCanvas(host)
       ?? host.querySelector<HTMLCanvasElement>("canvas");
     if (canvas && canvas.width > 0 && canvas.height > 0) {
       await settleFrames(45);
