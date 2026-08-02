@@ -1,0 +1,159 @@
+/* Reference collection patterns: flat category panels and inset collection cards. */
+.categories {
+  padding: 17px 0 132px;
+}
+
+.category-grid {
+  gap: 15px;
+}
+
+.category-card {
+  aspect-ratio: auto;
+  min-height: 317px;
+  padding: 28px 24px;
+  border: 1px solid #303030;
+  border-radius: 19px;
+  background: #151515;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+  isolation: auto;
+}
+
+.category-card::after,
+.category-card img {
+  display: none;
+}
+
+.category-card > span {
+  font-size: 13px;
+  color: #fff;
+}
+
+.category-card strong {
+  position: static;
+  display: block;
+  max-width: 175px;
+  font-size: 20px;
+  line-height: 1.13;
+  letter-spacing: -0.055em;
+}
+
+.category-card strong svg {
+  display: none;
+}
+
+.popular {
+  padding-top: 0;
+}
+
+.preset-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.preset-card {
+  padding: 5px 5px 26px;
+  border-radius: 19px;
+  background: #151515;
+}
+
+.preset-image {
+  aspect-ratio: 1.03;
+  border-radius: 14px;
+}
+
+.preset-image > span {
+  top: 24px;
+  left: 24px;
+  padding: 8px 11px;
+  border: 0;
+  background: rgba(51, 23, 38, 0.82);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.preset-image i {
+  display: none;
+}
+
+.preset-label {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 9px;
+  padding: 22px 20px 0;
+}
+
+.preset-label strong {
+  font-size: 20px;
+  line-height: 1.1;
+  letter-spacing: -0.055em;
+}
+
+.preset-label small {
+  max-width: 100%;
+  overflow: hidden;
+  color: #c1c1c1;
+  font-size: 13px;
+  line-height: 1.35;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 650px) {
+  .categories {
+    padding: 12px 0 78px;
+  }
+
+  .category-grid,
+  .preset-grid {
+    gap: 8px;
+  }
+
+  .category-card {
+    min-height: 190px;
+    padding: 16px;
+    border-radius: 14px;
+  }
+
+  .category-card > span {
+    font-size: 11px;
+  }
+
+  .category-card strong {
+    font-size: 17px;
+  }
+
+  .preset-card {
+    padding: 4px 4px 18px;
+    border-radius: 14px;
+  }
+
+  .preset-image {
+    border-radius: 10px;
+  }
+
+  .preset-image > span {
+    top: 10px;
+    left: 10px;
+    padding: 6px 8px;
+    font-size: 10px;
+  }
+
+  .preset-label {
+    padding: 16px 12px 0;
+  }
+
+  .preset-label strong {
+    font-size: 16px;
+  }
+
+  .preset-label small {
+    font-size: 11px;
+    white-space: normal;
+  }
+}

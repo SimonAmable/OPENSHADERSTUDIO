@@ -1,0 +1,108 @@
+/* Scroll sequence mapped from the reference: a 3vh sticky stage with 1200px perspective. */
+.visual-engine {
+  --engine-progress: 0;
+  position: relative;
+  height: 300vh;
+  overflow: clip;
+  background: #000;
+  margin-top: 40px;
+}
+
+.visual-engine-stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+  perspective: 1200px;
+  transform-style: preserve-3d;
+}
+
+.visual-engine-field {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.visual-engine-tile {
+  position: absolute;
+  display: block;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 6px;
+  object-fit: cover;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+  --to-x: 0vw;
+  --to-y: 0vh;
+  opacity: var(--engine-cards-opacity);
+  transform: translate3d(calc(var(--engine-zoom-progress) * var(--to-x)), calc(var(--engine-zoom-progress) * var(--to-y)), calc(var(--engine-zoom-progress) * 850px)) rotateY(calc(var(--engine-zoom-progress) * -22deg)) scale(calc(1 + var(--engine-zoom-progress) * 0.35));
+  transform-style: preserve-3d;
+  will-change: transform, opacity;
+}
+
+.tile-1 { --to-x: 44.5vw; --to-y: 22vh; width: 13%; height: 18%; top: 19%; left: -1%; }
+.tile-2 { --to-x: 30.75vw; --to-y: 29.5vh; width: 10.5%; height: 11%; top: 15%; left: 14%; }
+.tile-3 { --to-x: 12.75vw; --to-y: 42.5vh; width: 12.5%; height: 15%; top: 0; left: 31%; }
+.tile-4 { --to-x: -7.75vw; --to-y: 33vh; width: 9.5%; height: 14%; top: 10%; left: 53%; }
+.tile-5 { --to-x: -40vw; --to-y: 39.75vh; width: 12%; height: 10.5%; top: 5%; right: 4%; }
+.tile-6 { --to-x: 15.5vw; --to-y: 12vh; width: 7%; height: 8%; top: 34%; left: 31%; }
+.tile-7 { --to-x: -20.5vw; --to-y: 9vh; width: 15%; height: 22%; top: 30%; left: 63%; }
+.tile-8 { --to-x: 34.5vw; --to-y: -1vh; width: 7%; height: 8%; top: 47%; left: 12%; }
+.tile-9 { --to-x: 21vw; --to-y: -22vh; width: 10%; height: 12%; top: 66%; left: 24%; }
+.tile-10 { --to-x: 37.5vw; --to-y: -34vh; width: 15%; height: 20%; bottom: 6%; left: 5%; }
+.tile-11 { --to-x: 2vw; --to-y: -40.5vh; width: 10%; height: 15%; bottom: 2%; left: 43%; }
+.tile-12 { --to-x: -20.5vw; --to-y: -37vh; width: 13%; height: 12%; bottom: 7%; left: 64%; }
+
+.visual-engine-copy {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(580px, calc(100% - 40px));
+  color: #fff;
+  z-index: 3;
+  text-align: center;
+  opacity: var(--engine-title-progress);
+  transform: translate(-50%, -50%) scale(calc(0.86 + var(--engine-title-progress) * 0.14));
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.visual-engine-copy h2 {
+  margin: 0;
+  font-size: clamp(30px, 3.15vw, 40px);
+  font-weight: 500;
+  line-height: 0.97;
+  letter-spacing: -0.06em;
+}
+
+@media (max-width: 650px) {
+  .visual-engine {
+    height: auto;
+    min-height: 650px;
+  }
+
+  .visual-engine-stage {
+    position: relative;
+    height: 650px;
+  }
+
+  .visual-engine-tile {
+    opacity: 1;
+    transform: none;
+  }
+
+  .visual-engine-copy {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.72);
+  }
+
+  .visual-engine-copy h2 {
+    font-size: 39px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .visual-engine { height: auto; min-height: 850px; }
+  .visual-engine-stage { position: relative; height: 850px; }
+  .visual-engine-tile { opacity: 1; transform: none; }
+  .visual-engine-copy { opacity: 1; transform: translate(-50%, -50%); }
+}

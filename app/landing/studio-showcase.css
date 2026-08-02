@@ -1,0 +1,204 @@
+.studio-showcase {
+  display: grid;
+  gap: 15px;
+  padding-bottom: 150px;
+}
+
+.showcase-top {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+
+.showcase-card {
+  position: relative;
+  min-height: 400px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #151515;
+  color: #fff;
+}
+
+.showcase-copy {
+  position: absolute;
+  z-index: 3;
+  right: 28px;
+  bottom: 28px;
+  left: 28px;
+}
+
+.showcase-copy h3 {
+  margin: 0 0 9px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+.showcase-copy p {
+  max-width: 340px;
+  margin: 0;
+  color: #c3c3c3;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.showcase-marquees,
+.unlimited-marquees {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.showcase-marquees::after,
+.unlimited-marquees::after {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background: linear-gradient(0deg, #151515 0%, rgba(21, 21, 21, 0) 55%);
+  content: "";
+  pointer-events: none;
+}
+
+.showcase-marquee {
+  position: absolute;
+  overflow: hidden;
+}
+
+.showcase-library .showcase-marquee:first-child {
+  top: 0;
+  right: 0;
+  left: 0;
+  height: calc((100% - 116px) / 2 - 3px);
+}
+
+.showcase-library .showcase-marquee:nth-child(2) {
+  top: calc((100% - 116px) / 2 + 3px);
+  right: 0;
+  bottom: 116px;
+  left: 0;
+  opacity: .63;
+}
+
+.showcase-marquee-track {
+  display: flex;
+  width: max-content;
+  height: 100%;
+  gap: 5px;
+  animation: studio-marquee 20s linear infinite;
+}
+
+.showcase-marquee.reverse .showcase-marquee-track { animation-direction: reverse; animation-duration: 24s; }
+.showcase-marquee-track img { width: 170px; height: 100%; border-radius: 5px; object-fit: cover; }
+
+@keyframes studio-marquee { to { transform: translateX(calc(-50% - 2.5px)); } }
+
+.showcase-tabs {
+  position: absolute;
+  z-index: 4;
+  top: 40px;
+  left: 50%;
+  display: grid;
+  gap: 9px;
+  width: min(250px, calc(100% - 48px));
+  transform: translateX(-50%);
+}
+
+.showcase-tabs a {
+  display: grid;
+  min-height: 56px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 999px;
+  background: rgba(7, 7, 7, .82);
+  box-shadow: 0 5px 17px rgba(0, 0, 0, .36), inset 0 1px rgba(255, 255, 255, .12);
+  color: #e7e7e7;
+  font-size: 14px;
+  text-decoration: none;
+  backdrop-filter: blur(8px);
+  transition: color .2s ease, background .2s ease, transform .2s ease;
+}
+
+.showcase-tabs a:hover { transform: scale(1.035); background: var(--acid); color: #000; }
+
+.showcase-stack-card { isolation: isolate; }
+.stacked-visuals { position: absolute; top: 20px; right: 20px; left: 20px; height: 220px; perspective: 800px; }
+.stacked-visual {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  width: 150px;
+  height: 150px;
+  border: 1px solid rgba(255, 255, 255, .9);
+  border-radius: 16px;
+  object-fit: cover;
+  transform-origin: center;
+  transition: transform .7s cubic-bezier(.18, .83, .22, 1), filter .45s ease;
+}
+.stacked-1 { transform: translateX(-50%) rotate(-22deg) translate(-10px, 2px); }
+.stacked-2 { transform: translateX(-50%) rotate(22deg) translate(8px, 3px); }
+.stacked-3 { transform: translateX(-50%) rotate(-7deg) translate(3px, -4px); }
+.stacked-4 { transform: translateX(-50%) rotate(5deg); }
+.showcase-stack-card:hover .stacked-1 { transform: translateX(calc(-50% - 115px)) rotate(-31deg) translateY(5px); }
+.showcase-stack-card:hover .stacked-2 { transform: translateX(calc(-50% + 115px)) rotate(31deg) translateY(5px); }
+.showcase-stack-card:hover .stacked-3 { transform: translateX(calc(-50% - 45px)) rotate(-12deg) translateY(-41px); }
+.showcase-stack-card:hover .stacked-4 { transform: translateX(calc(-50% + 45px)) rotate(12deg) translateY(-41px); }
+
+.showcase-unlimited { min-height: 370px; }
+.unlimited-marquees .showcase-marquee {
+  top: 0;
+  right: 0;
+  left: 0;
+  height: calc((100% - 110px) / 2 - 3px);
+  opacity: .78;
+}
+
+.unlimited-marquees .showcase-marquee:nth-child(2) {
+  top: calc((100% - 110px) / 2 + 3px);
+  right: 0;
+  bottom: 110px;
+  left: 0;
+  opacity: .36;
+}
+.unlimited-action { position: absolute; z-index: 4; top: 50%; left: 50%; transform: translate(-50%, -50%); }
+.unlimited-action a {
+  display: inline-flex;
+  min-width: 300px;
+  min-height: 82px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid rgba(91, 156, 255, .82);
+  border-radius: 999px;
+  background: rgba(25, 20, 5, .73);
+  box-shadow: 0 0 24px rgba(59, 130, 246, .28), inset 0 0 24px rgba(59, 130, 246, .14);
+  color: #fff;
+  font-size: 22px;
+  text-decoration: none;
+  backdrop-filter: blur(10px);
+  transition: background .2s ease, color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+.unlimited-action a svg { color: var(--acid); }
+.unlimited-action a:hover { transform: translateY(-3px) scale(1.025); background: var(--acid); color: #fff; box-shadow: 0 12px 40px rgba(59, 130, 246, .38); }
+.unlimited-action a:hover svg { color: #fff; }
+
+@media (max-width: 800px) {
+  .studio-showcase { padding-bottom: 100px; }
+  .showcase-top { grid-template-columns: 1fr; }
+  .showcase-card { min-height: 380px; }
+}
+
+@media (max-width: 550px) {
+  .showcase-card { min-height: 365px; border-radius: 8px; }
+  .showcase-copy { right: 20px; bottom: 22px; left: 20px; }
+  .showcase-copy p { font-size: 14px; }
+  .showcase-tabs { top: 28px; width: min(240px, calc(100% - 40px)); }
+  .showcase-tabs a { min-height: 52px; }
+  .stacked-visual { width: 125px; height: 125px; }
+  .showcase-stack-card:hover .stacked-1 { transform: translateX(calc(-50% - 82px)) rotate(-27deg); }
+  .showcase-stack-card:hover .stacked-2 { transform: translateX(calc(-50% + 82px)) rotate(27deg); }
+  .showcase-stack-card:hover .stacked-3 { transform: translateX(calc(-50% - 30px)) rotate(-12deg) translateY(-37px); }
+  .showcase-stack-card:hover .stacked-4 { transform: translateX(calc(-50% + 30px)) rotate(12deg) translateY(-37px); }
+  .unlimited-action a { min-width: 255px; min-height: 68px; font-size: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) { .showcase-marquee-track { animation-play-state: paused; } .stacked-visual { transition-duration: .01ms; } }
