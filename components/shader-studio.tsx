@@ -6,7 +6,7 @@ import { ColorPanels, Dithering, DotGrid, DotOrbit, GodRays, GrainGradient, Mesh
 import {
   BookOpen, Check, ChevronDown, CircleHelp, Code2, Copy, CopyPlus, Dices, Download, Droplets, Eye, EyeOff,
   Gauge, ImageDown, Info, Layers3, MousePointer2, Palette, Pause, Play, Redo2, RefreshCcw,
-  GripVertical, Minus, Pipette, Plus, Save, Scissors, Search, Settings2, Share2, Sparkles, SplitSquareHorizontal, Trash2, Undo2, Video, WandSparkles, X,
+  GripVertical, Minus, Pipette, Plus, Save, Scissors, Search, Share2, Sparkles, SplitSquareHorizontal, Trash2, Undo2, Video, WandSparkles, X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -22,7 +22,7 @@ import { useStudioStore } from "./shader-studio/store";
 import { cameraDeltaFromPadDrag, cameraFromNavigatorCenter, emptyCameraGeometry, getCameraFrame, getCameraNavigatorSnapPoints, getNavigatorCenter, getPanoramaCameraFrame, resolveNavigatorHoverCenter, type CameraNavigatorHoverSnap } from "./shader-studio/geometry";
 import { mockupBorderStyles, mockupChromeStyles, mockupChromeThemes, outputFrames, videoFormats } from "./shader-studio/constants";
 import { loopExportDuration, loopExportFrameCount, loopFrameIndexes, shaderOutputSize, exportPreviewAspect } from "./shader-studio/export-utils";
-import { buildStackReactExport, createNativeExportRenderer } from "./shader-studio/render-png";
+import { buildStackReactExport, createNativeExportRenderer, createPaperEffectsCompositor } from "./shader-studio/render-png";
 import { renderExportShaderCanvas, createThreeExportSurface, drawThreeExportFrame } from "./shader-studio/export-render";
 import { inspireRecipe, recolourRecipe, remixRecipe, restyleRecipe, varyRecipe } from "./shader-studio/randomize";
 import { VariationsExportPanel } from "./shader-studio/variations-export";
@@ -103,7 +103,7 @@ function applyMockupCanvasShadow(context: CanvasRenderingContext2D, shadow: numb
 }
 const modKey = isApplePlatform ? "⌘" : "Ctrl";
 
-import { SAVED_PALETTES_KEY, SAVED_RECIPES_KEY, RESUME_RECIPE_KEY, AsciiThumbnail, MediaThumbnail, SavedRecipePreview, SceneObjectThumbnail, ScenePresetThumbnail, SceneThumbnail, ShaderCanvas, ShaderThumbnail, StaticStylePreview, appPresets, buildThemeOptions, capitalizeWords, companyThemeKey, companyThemes, createPaperExportSurface, defaultRecipe, drawPaperShaderToCanvas, exportExtensionForMime, exportVideoBitrate, formatPaperPropsForExport, fragmentShader, isPaperStyle, isStagePreviewBroken, mockupPresets, palettes, paperProps, paperShaderNames, presetGroups, presetSettings, queryShaderCanvas, queryVisualCanvas, recordCanvasAnimation, savedThemeKey, styleNames, tabs } from "./shader-studio/canvas";
+import { SAVED_PALETTES_KEY, SAVED_RECIPES_KEY, RESUME_RECIPE_KEY, AsciiThumbnail, MediaThumbnail, SavedRecipePreview, SceneObjectThumbnail, ScenePresetThumbnail, SceneThumbnail, ShaderCanvas, ShaderThumbnail, StaticStylePreview, appPresets, buildThemeOptions, capitalizeWords, companyThemeKey, companyThemes, createPaperExportSurface, defaultRecipe, drawPaperShaderToCanvas, exportExtensionForMime, exportVideoBitrate, formatPaperPropsForExport, fragmentShader, isPaperStyle, isStagePreviewBroken, mockupPresets, palettes, paperProps, paperShaderNames, paperSpeed, presetGroups, presetSettings, queryShaderCanvas, queryVisualCanvas, recordCanvasAnimation, savedThemeKey, styleNames, tabs } from "./shader-studio/canvas";
 
 type SharedRecipe = Omit<Recipe, "id" | "glsl"> & { v: number };
 
@@ -286,7 +286,8 @@ function VisualsPanel({
   onUploadModel: (file: File) => void;
   onClearModelUpload: () => void;
 }) {
-  const [openSection, setOpenSection] = useState<VisualSection | null>(recipe.kind === "shader" ? null : "style");
+  const [openSection, setOpenSection] = useState<VisualSection | null>("style");
+  const [effectsTab, setEffectsTab] = useState(false);
   const itemRefs = useRef<Partial<Record<VisualSection, HTMLDivElement | null>>>({});
   const scrollRefs = useRef<Partial<Record<VisualSection, HTMLDivElement | null>>>({});
   const mediaInputRef = useRef<HTMLInputElement>(null);
@@ -369,7 +370,7 @@ function VisualsPanel({
     }] : []),
     {
       id: "style",
-      label: recipe.kind === "shader" ? "Change shader" : "Style",
+      label: "Style",
       icon: WandSparkles,
       summary: activeLabel,
       preview: isAscii
@@ -702,35 +703,22 @@ function VisualsPanel({
   };
 
   return (
-    <div className={`visuals-panel${recipe.kind === "shader" ? " has-effect-stack" : ""}`}>
+    <div className="visuals-panel">
       <div className="panel-content visuals-intro">
-        {recipe.kind === "shader" ? <>
-          <span className="shader-step">01 / SOURCE</span>
-          <h2>Base Shader</h2>
-          <p className="helper">Choose a shader, then shape its palette and motion.</p>
-        </> : <>
-          <h2>Existing visual</h2>
-          <p className="helper">You can still edit this saved {isScene ? "scene" : isAscii ? "ASCII" : "media"} look. New looks start with a shader.</p>
-          <button type="button" className="shader-effect-add" onClick={() => onSelectKind("shader")}>Switch to a shader</button>
-        </>}
+        <h2>Visuals</h2>
+        <p className="helper">Edit style, colour, surface, motion, and interaction live.</p>
+        <div className="visual-kind-tabs" role="tablist" aria-label="Visual type">
+          {(["shader", "media", "ascii"] as const).map((kind) => {
+            const active = !effectsTab && recipe.kind === kind;
+            return <button type="button" role="tab" aria-selected={active} className={active ? "active" : ""} key={kind} onClick={() => { setEffectsTab(false); onSelectKind(kind); }}>{kind === "ascii" ? "ASCII" : kind === "shader" ? "Shader" : "Media"}</button>;
+          })}
+          <button type="button" role="tab" aria-selected={effectsTab} className={effectsTab ? "active" : ""} onClick={() => setEffectsTab(true)}>Effects</button>
+        </div>
       </div>
-
-      <div className="visuals-accordion scroll-fade scroll-fade-y scroll-fade-6 no-scrollbar" role="group" aria-label="Visual sections">
-        {recipe.kind === "shader" ? <>
-          {sections.filter(({ id }) => id === "style").map(renderAccordionSection)}
-          <details className="shader-base-tuning">
-            <summary>
-              <span className="bg-accordion-icon"><Settings2 aria-hidden="true" /></span>
-              <span><strong>Base controls</strong><small>Surface, palette, motion, and cursor</small></span>
-              <ChevronDown className="bg-accordion-chevron" aria-hidden="true" />
-            </summary>
-            <div className="shader-base-tuning-sections">
-              {sections.filter(({ id }) => id !== "style").map(renderAccordionSection)}
-            </div>
-          </details>
-        </> : sections.map(renderAccordionSection)}
-      </div>
-      {recipe.kind === "shader" && <EffectsPanel effects={recipe.effects ?? []} supported={!isPaperStyle(recipe.style)} onChange={(effects) => onChange({ effects })} />}
+      {effectsTab ? <EffectsPanel effects={recipe.effects ?? []} source={recipe.kind === "shader" ? "shader" : "other"} onUseShader={() => onSelectKind("shader")} onChange={(effects) => onChange({ effects })} /> :
+        <div className="visuals-accordion scroll-fade scroll-fade-y scroll-fade-6 no-scrollbar" role="group" aria-label="Visual sections">
+          {sections.map(renderAccordionSection)}
+        </div>}
     </div>
   );
 }
@@ -743,7 +731,6 @@ const magicVisualGroups: { kind: MagicVisual["kind"]; label: string }[] = [
   { kind: "shader", label: "Shaders" },
   { kind: "media", label: "Media filters" },
   { kind: "ascii", label: "ASCII" },
-  { kind: "3d", label: "Scenes" },
 ];
 
 function MagicPaletteSelect({ palettes, selectedId, onChange }: { palettes: MagicPalette[]; selectedId: string; onChange: (id: string) => void }) {
@@ -1154,8 +1141,12 @@ export function ShaderStudio() {
       name: threeSceneLabel({ ...recipe, threeSceneMode: "objects", threeObject: id, threeModelUpload: null }),
     });
   };
+  const visualDrafts = useRef<Partial<Record<VisualKind, Recipe>>>({});
   const selectVisualKind = (kind: VisualKind) => {
     if (kind === recipe.kind) return;
+    visualDrafts.current[recipe.kind] = recipe;
+    const previous = visualDrafts.current[kind];
+    if (previous) { change(previous); return; }
     if (kind === "ascii") {
       change({
         kind: "ascii",
@@ -1313,7 +1304,7 @@ export function ShaderStudio() {
   }, [recipe, previewKey, previewSuspended]);
   const selectedMagicPalette = magicPalettes.find((palette) => palette.id === selectedMagicPaletteId) ?? magicPalettes[0] ?? null;
   const magicSource = useMemo<MediaSource | null>(() => mockup.media ? { type: "upload", dataUrl: mockup.media, mime: mockup.mediaType === "video" ? "video" : "image" } : recipe.mediaSource, [mockup.media, mockup.mediaType, recipe.mediaSource]);
-  const magicVisuals = useMemo(() => magicOpen && selectedMagicPalette ? makeMagicVisuals(recipe, selectedMagicPalette, magicSource, magicRun).filter(({ kind }) => kind === "shader") : [], [magicOpen, recipe, selectedMagicPalette, magicSource, magicRun]);
+  const magicVisuals = useMemo(() => magicOpen && selectedMagicPalette ? makeMagicVisuals(recipe, selectedMagicPalette, magicSource, magicRun).filter(({ kind }) => kind !== "3d") : [], [magicOpen, recipe, selectedMagicPalette, magicSource, magicRun]);
   const openMagic = async () => {
     if (!mockup.media) { toast("Upload mockup media before generating Magic backgrounds"); return; }
     try {
@@ -1345,16 +1336,21 @@ export function ShaderStudio() {
   }, [magicOpen]);
   const exportText = (content: string, filename: string, type: string) => { const link = document.createElement("a"); link.href = URL.createObjectURL(new Blob([content], { type })); link.download = filename; link.click(); URL.revokeObjectURL(link.href); };
   const sceneShaderMaterial = recipe.kind === "3d" && isThreeShaderMaterial(recipe.threeMaterial);
-  const hasActiveEffects = recipe.kind === "shader" && !isPaperStyle(recipe.style) && (recipe.effects ?? []).some(({ enabled }) => enabled);
+  const usingPaperShader = recipe.kind === "shader" && isPaperStyle(recipe.style);
+  const hasActiveEffects = recipe.kind === "shader" && (recipe.effects ?? []).some(({ enabled }) => enabled);
   const exportReactHelper = hasActiveEffects
-    ? "A standalone React component with your ordered effects. Cursor interactions are excluded."
+    ? usingPaperShader
+      ? "A React Paper Design component with your ordered Effects stack. Install @paper-design/shaders-react. Cursor interactions are excluded."
+      : "A standalone React component with your ordered effects. Cursor interactions are excluded."
     : recipe.kind === "3d"
     ? "A React Three Fiber scene starter with your object, material, environment, and lighting recipe."
     : isPaperStyle(recipe.style)
     ? "A Paper Design component configured with your current palette, motion, and surface settings."
     : "A self-contained recipe and fragment shader ready to paste into a client component.";
   const exportGlslHelper = hasActiveEffects
-    ? "Base fragment shader only. The active effects need additional rendering passes."
+    ? usingPaperShader
+      ? "Paper base shader props only. Use the React export to include your Effects stack."
+      : "Base fragment shader only. The active effects need additional rendering passes."
     : recipe.kind === "3d"
     ? (sceneShaderMaterial
       ? "Vertex and fragment GLSL for the active mesh shader material."
@@ -1380,6 +1376,11 @@ export function ShaderStudio() {
     : isPaperStyle(recipe.style)
     ? `// ${paperShaderNames[recipe.style]} uses Paper Design's built-in GLSL.\n// Export the React component instead, or copy the mapped props below.\n\n${JSON.stringify(paperProps(recipe, false), null, 2)}`
     : hasActiveEffects ? `// Base shader only. The current effects use additional passes.\n${recipe.glsl}` : recipe.glsl;
+  const stackPrompt = hasActiveEffects
+    ? `
+After rendering the base to a texture, apply these effects in order, feeding each rendered result into the next effect:
+${JSON.stringify((recipe.effects ?? []).filter(({ enabled }) => enabled).map(({ kind, values }) => ({ kind, values })), null, 2)}`
+    : "";
   const buildPrompt = () => {
     if (recipe.kind === "ascii") {
       const style = asciiStyleNames[recipe.asciiStyle] ?? recipe.name;
@@ -1414,7 +1415,7 @@ Implementation notes:
 Install @paper-design/shaders-react and render ${component} fullscreen behind page content.
 Use these exact props:
 ${JSON.stringify(paperProps(recipe, false), null, 2)}
-Keep width and height at 100%, preserve the seed/frame value for deterministic output, and respect reverse by passing a negative speed when needed.`;
+Keep width and height at 100%, preserve the seed/frame value for deterministic output, and respect reverse by passing a negative speed when needed.${stackPrompt}`;
     }
     return `Add an animated WebGL shader background to my app.
 Style: "${style}".
@@ -1425,7 +1426,7 @@ Implementation notes:
 Render a fullscreen triangle in a plain WebGL1 context with no rendering library. Cap devicePixelRatio at 2, use requestAnimationFrame only while visible, and mount the canvas absolutely behind the page content.
 Use this exact fragment shader:
 ${recipe.glsl}
-Feed the shader its u_resolution, u_time, u_pointer, u_velocity, u_colors, style, palette, surface, movement, frame, and cursor uniforms from the selected recipe.${hasActiveEffects ? `\nAfter rendering the base to a texture, apply these effects in order, feeding each rendered result into the next effect:\n${JSON.stringify((recipe.effects ?? []).filter(({ enabled }) => enabled).map(({ kind, values }) => ({ kind, values })), null, 2)}` : ""}`;
+Feed the shader its u_resolution, u_time, u_pointer, u_velocity, u_colors, style, palette, surface, movement, frame, and cursor uniforms from the selected recipe.${stackPrompt}`;
   };
   const copyText = async (source: string, label = "Copied to clipboard") => {
     try { await navigator.clipboard.writeText(source); setCopied(true); toast(label); window.setTimeout(() => setCopied(false), 1500); }
@@ -1527,6 +1528,7 @@ Feed the shader its u_resolution, u_time, u_pointer, u_velocity, u_colors, style
   };
   const exportMockupVideo = async () => {
     let paperSurface: Awaited<ReturnType<typeof createPaperExportSurface>> | null = null;
+    let paperEffects: ReturnType<typeof createPaperEffectsCompositor> | null = null;
     let threeSurface: Awaited<ReturnType<typeof createThreeExportSurface>> | null = null;
     let animatedSurface: Awaited<ReturnType<typeof createThreeExportSurface>> | null = null;
     try {
@@ -1548,6 +1550,7 @@ Feed the shader its u_resolution, u_time, u_pointer, u_velocity, u_colors, style
         threeSurface = await createThreeExportSurface(recipe, width, height, false);
       } else if (recipe.kind !== "ascii" && recipe.kind !== "media" && isPaperStyle(recipe.style)) {
         paperSurface = await createPaperExportSurface(recipe, width, height);
+        if (hasActiveEffects) paperEffects = createPaperEffectsCompositor(shaderLayer, recipe);
       } else {
         animatedSurface = await createThreeExportSurface(recipe, width, height, false);
       }
@@ -1560,17 +1563,22 @@ Feed the shader its u_resolution, u_time, u_pointer, u_velocity, u_colors, style
         bitrate,
         onProgress: setVideoProgress,
         renderFrame: async (timeSec) => {
-          const context = shaderLayer.getContext("2d");
-          if (!context) throw new Error("Could not create export canvas");
-          context.clearRect(0, 0, width, height);
+          if (paperSurface && paperEffects) {
+            paperSurface.mount.setFrame(recipe.seed + timeSec * 1000 * paperSpeed(recipe, false));
+            paperEffects.render(paperSurface.canvas, Math.max(1, height / 1080));
+          } else {
+            const context = shaderLayer.getContext("2d");
+            if (!context) throw new Error("Could not create export canvas");
+            context.clearRect(0, 0, width, height);
 
-          if (paperSurface) {
-            paperSurface.mount.setFrame(recipe.seed + timeSec * 1000);
-            drawPaperShaderToCanvas(context, paperSurface.canvas, recipe, width, height);
-          } else if (threeSurface) {
-            drawThreeExportFrame(context, threeSurface, recipe, width, height);
-          } else if (animatedSurface) {
-            context.drawImage(animatedSurface.canvas, 0, 0, width, height);
+            if (paperSurface) {
+              paperSurface.mount.setFrame(recipe.seed + timeSec * 1000 * paperSpeed(recipe, false));
+              drawPaperShaderToCanvas(context, paperSurface.canvas, recipe, width, height);
+            } else if (threeSurface) {
+              drawThreeExportFrame(context, threeSurface, recipe, width, height);
+            } else if (animatedSurface) {
+              context.drawImage(animatedSurface.canvas, 0, 0, width, height);
+            }
           }
 
           drawMockupComposition(canvas, mediaImage, shaderLayer);
@@ -1585,6 +1593,7 @@ Feed the shader its u_resolution, u_time, u_pointer, u_velocity, u_colors, style
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not export mockup video");
     } finally {
+      paperEffects?.dispose();
       paperSurface?.dispose();
       threeSurface?.dispose();
       animatedSurface?.dispose();
@@ -1608,6 +1617,7 @@ Feed the shader its u_resolution, u_time, u_pointer, u_velocity, u_colors, style
     canvas.width = width;
     canvas.height = height;
     let paperSurface: Awaited<ReturnType<typeof createPaperExportSurface>> | null = null;
+    let paperEffects: ReturnType<typeof createPaperEffectsCompositor> | null = null;
     let vfxSurface: Awaited<ReturnType<typeof createVfxMediaExportSurface>> | null = null;
     let threeSurface: Awaited<ReturnType<typeof createThreeExportSurface>> | null = null;
 
@@ -1666,8 +1676,9 @@ Feed the shader its u_resolution, u_time, u_pointer, u_velocity, u_colors, style
         });
       } else if (isPaperStyle(recipe.style)) {
         paperSurface = await createPaperExportSurface(recipe, width, height);
-        const context = canvas.getContext("2d");
-        if (!context) throw new Error("Could not create export canvas");
+        if (hasActiveEffects) paperEffects = createPaperEffectsCompositor(canvas, recipe);
+        const context = paperEffects ? null : canvas.getContext("2d");
+        if (!paperEffects && !context) throw new Error("Could not create export canvas");
         result = await recordCanvasAnimation({
           canvas,
           frameIndexes,
@@ -1676,9 +1687,12 @@ Feed the shader its u_resolution, u_time, u_pointer, u_velocity, u_colors, style
           bitrate,
           onProgress: (progress) => setVideoProgress(progress),
           renderFrame: (timeSec) => {
-            paperSurface!.mount.setFrame(recipe.seed + timeSec * 1000);
-            context.clearRect(0, 0, width, height);
-            drawPaperShaderToCanvas(context, paperSurface!.canvas, recipe, width, height);
+            paperSurface!.mount.setFrame(recipe.seed + timeSec * 1000 * paperSpeed(recipe, false));
+            if (paperEffects) paperEffects.render(paperSurface!.canvas, Math.max(1, height / 1080));
+            else if (context) {
+              context.clearRect(0, 0, width, height);
+              drawPaperShaderToCanvas(context, paperSurface!.canvas, recipe, width, height);
+            }
           },
         });
       } else {
@@ -1707,6 +1721,7 @@ Feed the shader its u_resolution, u_time, u_pointer, u_velocity, u_colors, style
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not export video");
     } finally {
+      paperEffects?.dispose();
       paperSurface?.dispose();
       vfxSurface?.dispose();
       threeSurface?.dispose();
@@ -1731,7 +1746,7 @@ Feed the shader its u_resolution, u_time, u_pointer, u_velocity, u_colors, style
       : (styleNames[recipe.style] ?? recipe.name)),
     [recipe.kind, recipe.asciiStyle, recipe.mediaFilter, recipe.threeSceneMode, recipe.threeScenePreset, recipe.threeObjects, recipe.threeMaterial, recipe.threeObject, recipe.threeModelUpload, recipe.style, recipe.name],
   );
-  const availablePresets = useMemo(() => [...appPresets, ...saved.filter((item) => !appPresets.some((preset) => preset.id === item.id))], [saved]);
+  const availablePresets = useMemo(() => [...appPresets, ...saved.filter((item) => !appPresets.some((preset) => preset.id === item.id))].filter((item) => item.kind !== "3d"), [saved]);
   const filteredSaved = useMemo(() => {
     const query = presetSearch.trim().toLowerCase();
     if (!query) return availablePresets;
@@ -2323,7 +2338,7 @@ Feed the shader its u_resolution, u_time, u_pointer, u_velocity, u_colors, style
         {tab === "mockup" && mockupPanel === "media" && <div className="panel-content mockup-panel"><input ref={mediaInput} className="visually-hidden" type="file" accept="image/*,video/*" onChange={loadMockupMedia} /><h2>Mockup</h2><p className="helper">Place your product on the live shader scene.</p><button className="mockup-upload" onClick={() => mediaInput.current?.click()}>{mockup.media && mockup.mediaType === "image" ? <img src={mockup.media} alt="Selected mockup media" /> : mockup.media ? <video src={mockup.media} muted playsInline preload="metadata" /> : <span className="mockup-upload-placeholder"><ImageDown /><b>Screenshot</b><small>Drop media or click to choose</small></span>}</button><button className="button wide ghost replace-media" onClick={() => mediaInput.current?.click()}>{mockup.media ? "Replace media" : "Choose media"}</button><div className="mockup-aspect-inline"><div className="section-label">Aspect ratio</div><div className="aspect-ratio-grid">{(["auto", "16 / 9", "4 / 3", "1 / 1", "9 / 16"] as MockupAspect[]).map((aspect) => <button key={aspect} onClick={() => setMockupAspect(aspect)} className={mockupAspect === aspect ? "selected" : ""}><i className={`aspect-symbol ${aspect === "auto" ? "auto" : `ratio-${aspect.replaceAll(" ", "").replace("/", "-")}`}`} /><span>{aspect === "auto" ? "Auto" : aspect}</span></button>)}</div></div><div className="section-label">Style</div><div className="mockup-style-grid mockup-chrome-style-grid">{mockupChromeStyles.map((chrome) => <button key={chrome} type="button" onClick={() => updateMockup({ chrome })} className={mockup.chrome === chrome ? "selected" : ""}><i className={`chrome-sample ${chrome}`} aria-hidden="true" /><span>{chrome === "none" ? "None" : "Browser"}</span></button>)}</div>{mockup.chrome === "browser" && <><div className="section-label">Browser theme</div><div className="mockup-segment mockup-chrome-theme-segment">{mockupChromeThemes.map((theme) => <button key={theme} type="button" onClick={() => updateMockup({ chromeTheme: theme })} className={mockup.chromeTheme === theme ? "selected" : ""}>{theme === "light" ? "Light" : theme === "dark" ? "Dark" : "Glass"}</button>)}</div><Slider label="Browser UI" value={mockup.chromeScale} min={0.5} max={2} step={0.01} unit="×" onChange={(chromeScale) => updateMockup({ chromeScale })} /></>}<div className="section-label">Border style</div><div className="mockup-style-grid mockup-border-style-grid">{mockupBorderStyles.map((borderStyle) => <button key={borderStyle} type="button" onClick={() => updateMockup({ borderStyle })} className={mockup.borderStyle === borderStyle ? "selected" : ""}><i className={`frame-sample ${borderStyle}`} /><span>{borderStyle === "none" ? "Clean" : borderStyle}</span></button>)}</div><Slider label="Border width" value={mockup.borderWidth} min={0} max={12} step={1} unit="px" onChange={(borderWidth) => updateMockup({ borderWidth })} />{mockup.borderStyle !== "none" && <Slider label="Fill opacity" value={mockup.fillOpacity} min={0} max={1} step={.01} unit="%" onChange={(fillOpacity) => updateMockup({ fillOpacity })} />}{mockup.borderStyle === "glass" && <Slider label="Backdrop blur" value={mockup.backdropBlur} min={0} max={24} step={1} unit="px" onChange={(backdropBlur) => updateMockup({ backdropBlur })} />}<p className="helper mockup-frame-helper">Transparent PNGs show the frame fill and blur through empty pixels. Use Clean, or set Fill to 0% and Blur to 0px, for a cutout.</p><div className="section-label">Border rounding</div><div className="mockup-segment mockup-radius-segment"><button type="button" onClick={() => updateMockup({ radius: 0 })} className={mockup.radius === 0 ? "selected" : ""}>Sharp</button><button type="button" onClick={() => updateMockup({ radius: 20 })} className={mockup.radius === 20 ? "selected" : ""}>Curved</button><button type="button" onClick={() => updateMockup({ radius: 42 })} className={mockup.radius === 42 ? "selected" : ""}>Round</button></div><Slider label="Radius" value={mockup.radius} min={0} max={48} step={1} unit="px" onChange={(radius) => updateMockup({ radius })} /><div className="section-label">Shadow</div><div className="mockup-segment mockup-shadow-segment"><button type="button" onClick={() => updateMockup({ shadow: 0 })} className={mockup.shadow === 0 ? "selected" : ""}>None</button><button type="button" onClick={() => updateMockup({ shadow: 40 })} className={mockup.shadow === 40 ? "selected" : ""}>Spread</button><button type="button" onClick={() => updateMockup({ shadow: 80 })} className={mockup.shadow === 80 ? "selected" : ""}>Hug</button></div><Slider label="Opacity" value={mockup.shadow / 100} min={0} max={1} step={.01} unit="%" onChange={(shadow) => updateMockup({ shadow: shadow * 100 })} /><div className="section-label">Visibility</div><button className="mockup-visibility" onClick={() => updateMockup({ visible: !mockup.visible })}><Eye /> {mockup.visible ? "Hide mockup" : "Show mockup"}</button><div className="mockup-details"><span>Details</span><div><b>Device</b><em>{mockup.mediaType === "video" ? "Video" : mockup.media ? "Screenshot" : "Demo card"}</em></div><div><b>Screen pixels</b><em>Adapts to media</em></div></div></div>}
         {tab === "mockup" && mockupPanel === "view" && !isMobile && <div className="panel-content type-view-hint"><p className="helper">Camera, tilt, and layout presets stay in the right inspector. Type lives on the field under Media → Type.</p></div>}
         {tab === "mockup" && isMobile && mockupPanel === "view" && editorMode !== "animation" && renderCameraInspector()}
-      </div><div className="local-recipes"><div className="section-label">Local recipes</div>{saved.length ? saved.slice(0, 3).map((item) => <button key={item.id} onClick={() => setRecipe(item)}>{item.name}<ChevronDown /></button>) : <span>Saved looks appear here.</span>}</div></aside>
+      </div><div className="local-recipes"><div className="section-label">Local recipes</div>{saved.some((item) => item.kind !== "3d") ? saved.filter((item) => item.kind !== "3d").slice(0, 3).map((item) => <button key={item.id} onClick={() => setRecipe(item)}>{item.name}<ChevronDown /></button>) : <span>Saved looks appear here.</span>}</div></aside>
 {tab === "mockup" && <><div ref={mockupViewportRef} className="mockup-viewport">{editorMode === "animation" && activeClip && <div className="stage-target-badge"><i /> TARGET · {activeClip.label} · {activeClip.easing}</div>}<div className={`alignment-grid ${alignmentGridVisible ? "visible" : ""}`} aria-hidden="true" /><TypeCanvasLayer blocks={typeBlocks.filter((block) => resolveTypeZOrder(block) === "below")} selectedId={selectedTypeId} interactive={typeLayerInteractive} layer="below" onSelect={selectTypeBlock} onChange={updateTypeBlock} /><div ref={mockupStageRef} className={`mockup-stage chrome-${mockup.chrome} border-${mockup.borderStyle}${typeLayerInteractive ? " is-type-editing" : ""}`} style={{ transform: stageTransform(stageMockup), borderRadius: mockup.radius, ["--mockup-radius"]: `${mockup.radius}px`, ["--mockup-border-width"]: `${mockup.borderWidth}px`, ["--mockup-fill-opacity"]: mockup.fillOpacity, ["--mockup-backdrop-blur"]: `${stageMockup.backdropBlur}px`, ["--browser-chrome-scale"]: stageMockup.chromeScale, boxShadow: mockupDropShadow(stageMockup.shadow), opacity: exitFx.opacity, filter: exitFx.filter, visibility: mockup.visible ? "visible" : "hidden" } as CSSProperties}><SafariBrowserBar hidden={mockup.chrome !== "browser"} theme={stageMockup.chromeTheme} />{mockup.media && mockup.mediaType === "video" ? <video src={mockup.media} autoPlay muted loop playsInline /> : mockup.media ? <img src={mockup.media} alt="Mockup preview" /> : <button type="button" className="mockup-demo" onClick={() => mediaInput.current?.click()} aria-label="Upload images or videos" />}</div><TypeCanvasLayer blocks={typeBlocks.filter((block) => resolveTypeZOrder(block) === "above")} selectedId={selectedTypeId} interactive={typeLayerInteractive} layer="above" onSelect={selectTypeBlock} onChange={updateTypeBlock} /></div>{!isMobile && renderCameraInspector()}</>}
         {tab === "mockup" && editorMode === "animation" && <>
          <aside className="motion-inspector">

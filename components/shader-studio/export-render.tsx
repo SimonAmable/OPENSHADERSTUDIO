@@ -8,7 +8,7 @@ import {
   drawPaperShaderToCanvas,
   isPaperStyle,
 } from "./canvas";
-import { renderNativeRecipeToCanvas } from "./render-png";
+import { createPaperEffectsCompositor, renderNativeRecipeToCanvas } from "./render-png";
 import { exportAsciiPng } from "./ascii-export";
 import { captureVfxMediaExportCanvas, exportMediaPng } from "./media-export";
 import { isPaperMediaFilter } from "./media-catalog";
@@ -173,7 +173,12 @@ export async function renderExportShaderCanvas(recipe: Recipe, width: number, he
       const canvas = document.createElement("canvas");
       canvas.width = width;
       canvas.height = height;
-      drawPaperShaderToCanvas(canvas, surface.canvas, recipe, width, height);
+      if (recipe.effects?.some(({ enabled }) => enabled)) {
+        const compositor = createPaperEffectsCompositor(canvas, recipe);
+        try { compositor.render(surface.canvas, Math.max(1, height / 1080)); } finally { compositor.dispose(); }
+      } else {
+        drawPaperShaderToCanvas(canvas, surface.canvas, recipe, width, height);
+      }
       return canvas;
     } finally {
       surface.dispose();

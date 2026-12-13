@@ -1,6 +1,6 @@
 "use client";
 
-import { createShaderEffectsRenderer } from "./shader-effects-render";
+import { createCanvasEffectCompositor, createShaderEffectsRenderer } from "./shader-effects-render";
 
 import { type ComponentType, type CSSProperties, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -408,6 +408,16 @@ function paperUsesNativeSurface(style: number) {
   return style === 25 || style === 33;
 }
 
+export function paperEffectsStyle(recipe: Recipe) {
+  return {
+    contrast: paperUsesNativeSurface(recipe.style) ? 1 : .65 + recipe.contrast * .7,
+    opacity: paperUsesNativeSurface(recipe.style) ? 1 : .35 + recipe.intensity * .65,
+    blur: recipe.blur,
+  };
+}
+
+const paperCaptureContext = { preserveDrawingBuffer: true } as const;
+
 function paperCanvasStyle(recipe: Recipe): CSSProperties {
   const style: CSSProperties = { width: "100%", height: "100%" };
   if (!paperUsesNativeSurface(recipe.style)) {
@@ -503,7 +513,8 @@ export function queryStageVisualCanvas(recipe: Recipe) {
       ?? document.querySelector<HTMLCanvasElement>(`${root} [data-three-canvas]`);
   }
   if (isPaperStyle(recipe.style)) {
-    return document.querySelector<HTMLCanvasElement>(`${root} .paper-shader-host canvas`);
+    return document.querySelector<HTMLCanvasElement>(`${root} [data-paper-effects]`)
+      ?? document.querySelector<HTMLCanvasElement>(`${root} .paper-shader-host canvas`);
   }
   return document.querySelector<HTMLCanvasElement>(`${root} .shader-canvas`);
 }
@@ -529,6 +540,10 @@ export function queryShaderCanvas(style: number) {
   // Prefer live export previews over the main stage — the stage is frozen while export modals are open.
   const selectors = isPaperStyle(style)
     ? [
+        ".mockup-export-preview [data-paper-effects]",
+        ".export-preview [data-paper-effects]",
+        ".canvas-area [data-paper-effects]",
+        ".camera-pad [data-paper-effects]",
         "[data-paper-export] canvas",
         ".mockup-export-preview .paper-shader-canvas canvas",
         ".export-preview .paper-shader-canvas canvas",
@@ -610,6 +625,7 @@ function PaperExportCanvas({ recipe, width, height }: { recipe: Recipe; width: n
         width={width}
         height={height}
         {...props}
+        webGlContextAttributes={recipe.effects?.some(({ enabled }) => enabled) ? paperCaptureContext : undefined}
         // Exports must render at their requested dimensions. The Paper shader
         // default targets a high-DPI preview and caps its pixel budget, which
         // can downscale 1440p exports before we read the canvas back.
@@ -685,6 +701,12 @@ function PaperShaderCanvas({
   keepRendering?: boolean;
 }) {
   const ref = useRef<(HTMLElement & { canvasElement?: HTMLCanvasElement }) | null>(null);
+  const compositeRef = useRef<HTMLCanvasElement>(null);
+  const requestComposite = useRef<() => void>(() => undefined);
+  const compositeState = useRef({ recipe, frozen, keepRendering });
+  const hasEffects = recipe.effects?.some(({ enabled }) => enabled) ?? false;
+  // Retain the capture context when only a layer's bypass button was toggled.
+  const hasStack = Boolean(recipe.effects?.length);
   const pointer = useRef({ x: 0, y: 0, vx: 0, vy: 0 });
   const [cursorOffset, setCursorOffset] = useState<PaperCursorOffset>({ x: 0, y: 0, rotation: 0 });
   const Component = paperShaders[recipe.style];
@@ -736,6 +758,75 @@ function PaperShaderCanvas({
     if (!cursorActive) setCursorOffset({ x: 0, y: 0, rotation: 0 });
   }, [cursorActive]);
 
+  useEffect(() => {
+    compositeState.current = { recipe, frozen, keepRendering };
+    requestComposite.current();
+  }, [recipe, frozen, keepRendering, cursorOffset]);
+
+  useEffect(() => {
+    const canvas = compositeRef.current;
+    if (!hasEffects || !canvas) return;
+    let composite: ReturnType<typeof createCanvasEffectCompositor>;
+    try {
+      composite = createCanvasEffectCompositor(canvas);
+    } catch (error) {
+      onErrorRef.current?.(error instanceof Error ? error.message : "Could not start Paper effects");
+      return;
+    }
+    let frame = 0;
+    let settling = 2;
+    let active = true;
+    const draw = () => {
+      frame = 0;
+      if (!active) return;
+      const state = compositeState.current;
+      const source = ref.current?.querySelector("canvas");
+      const effects = state.recipe.effects?.filter(({ enabled }) => enabled) ?? [];
+      if (!source?.width || !effects.length) {
+        frame = requestAnimationFrame(draw);
+        return;
+      }
+      const w = canvas.clientWidth || 1;
+      const h = canvas.clientHeight || 1;
+      const density = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(1920 * 1080 / (w * h)));
+      const width = Math.max(1, Math.round(w * density));
+      const height = Math.max(1, Math.round(h * density));
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+      try {
+        composite.render(source, effects, density, paperEffectsStyle(state.recipe));
+      } catch (error) {
+        onErrorRef.current?.(error instanceof Error ? error.message : "Could not render Paper effects");
+        return;
+      }
+      settling -= 1;
+      if (settling > 0 || paperSpeed(state.recipe, !state.keepRendering && state.frozen) !== 0) frame = requestAnimationFrame(draw);
+    };
+    const update = () => {
+      settling = 2; // Allow Paper's pending resize or uniform update to paint before capture.
+      if (!frame && active) frame = requestAnimationFrame(draw);
+    };
+    const lost = (event: Event) => {
+      event.preventDefault();
+      active = false;
+      cancelAnimationFrame(frame);
+      onErrorRef.current?.("Graphics context was lost — reset the preview.");
+    };
+    canvas.addEventListener("webglcontextlost", lost);
+    requestComposite.current = update;
+    const observer = new ResizeObserver(update);
+    observer.observe(canvas);
+    update();
+    return () => {
+      active = false;
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      canvas.removeEventListener("webglcontextlost", lost);
+      requestComposite.current = () => undefined;
+      composite.dispose();
+    };
+  }, [hasEffects]);
+
   const move = (event: PointerEvent<HTMLDivElement>) => {
     if (!cursorActive) return;
     const rect = event.currentTarget.getBoundingClientRect();
@@ -763,7 +854,10 @@ function PaperShaderCanvas({
   if (!Component) return null;
   const paperFrozen = keepRendering ? false : frozen;
   return <div className="paper-shader-host" onPointerMove={move} onPointerLeave={() => { if (!cursorActive) return; pointer.current = { x: 0, y: 0, vx: 0, vy: 0 }; setCursorOffset({ x: 0, y: 0, rotation: 0 }); }} style={{ width: "100%", height: "100%", touchAction: "none" }}>
-    <Component ref={ref} className="paper-shader-canvas" width="100%" height="100%" {...paperProps(recipe, paperFrozen, cursorActive ? cursorOffset : { x: 0, y: 0, rotation: 0 })} style={paperCanvasStyle(recipe)} />
+    <div style={{ position: "relative", width: "100%", height: "100%" }}>
+    <Component key={hasStack ? "capture" : "direct"} ref={ref} className="paper-shader-canvas" width="100%" height="100%" {...paperProps(recipe, paperFrozen, cursorActive ? cursorOffset : { x: 0, y: 0, rotation: 0 })} webGlContextAttributes={hasStack ? paperCaptureContext : undefined} style={hasEffects ? { width: "100%", height: "100%", opacity: 0 } : paperCanvasStyle(recipe)} />
+    {hasEffects && <canvas ref={compositeRef} data-paper-effects="" aria-label="Live interactive shader preview" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", display: "block", pointerEvents: "none" }} />}
+    </div>
   </div>;
 }
 
