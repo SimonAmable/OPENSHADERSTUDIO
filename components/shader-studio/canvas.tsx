@@ -1,5 +1,7 @@
 "use client";
 
+import { createShaderEffectsRenderer } from "./shader-effects-render";
+
 import { type ComponentType, type CSSProperties, type PointerEvent, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { BookOpen, ImageDown, WandSparkles } from "lucide-react";
@@ -781,6 +783,17 @@ function NativeShaderCanvas({
   const frame = useRef<number>(0);
   const start = useRef(0);
   const programRef = useRef<WebGLProgram | null>(null);
+  const effectResources = useRef<{ gl: WebGLRenderingContext; position: WebGLBuffer; renderer?: ReturnType<typeof createShaderEffectsRenderer> } | null>(null);
+  useEffect(() => () => {
+    const resources = effectResources.current;
+    resources?.renderer?.dispose();
+    if (resources) {
+      resources.gl.deleteBuffer(resources.position);
+      if (programRef.current) resources.gl.deleteProgram(programRef.current);
+    }
+    effectResources.current = null;
+    programRef.current = null;
+  }, []);
   const [programVersion, setProgramVersion] = useState(0);
   const frozenTime = useRef(0);
   const onErrorRef = useRef(onError);
@@ -819,15 +832,32 @@ function NativeShaderCanvas({
       const fragment = compile(gl.FRAGMENT_SHADER, recipe.glsl);
       const program = gl.createProgram()!; gl.attachShader(program, vertex); gl.attachShader(program, fragment); gl.linkProgram(program);
       if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || "Shader link failed");
-        programRef.current = program; setProgramVersion((version) => version + 1); onErrorRef.current(null);
+      gl.deleteShader(vertex); gl.deleteShader(fragment);
+      if (programRef.current) gl.deleteProgram(programRef.current);
+      programRef.current = program; setProgramVersion((version) => version + 1); onErrorRef.current(null);
     } catch (error) { onErrorRef.current(error instanceof Error ? error.message.replace(/ERROR: \d+:(\d+):/, "Line $1:") : "Shader compile failed"); }
   }, [recipe.glsl]);
 
   useEffect(() => {
     const canvas = ref.current; const gl = canvas?.getContext("webgl"); if (!canvas || !gl) return;
-    const position = gl.createBuffer()!; gl.bindBuffer(gl.ARRAY_BUFFER, position); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const program = programRef.current;
     if (!program) return;
+    if (!effectResources.current) {
+      const position = gl.createBuffer();
+      if (!position) return;
+      gl.bindBuffer(gl.ARRAY_BUFFER, position);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      effectResources.current = { gl, position };
+    }
+    const resources = effectResources.current;
+    const { position } = resources;
+    const effects = (recipe.effects ?? []).filter(({ enabled }) => enabled);
+    try {
+      if (effects.length && !resources.renderer) resources.renderer = createShaderEffectsRenderer(gl, position);
+    } catch (error) {
+      onErrorRef.current(error instanceof Error ? error.message : "Could not render effects");
+    }
+    let effectRenderer = effects.length ? resources.renderer : undefined;
     const attribute = gl.getAttribLocation(program, "position");
     const uniforms = Object.fromEntries(["u_resolution", "u_time", "u_pointer", "u_velocity", "u_colors", "u_style", "u_intensity", "u_zoom", "u_warp", "u_contrast", "u_speed", "u_drift", "u_animate", "u_reverse", "u_rotate", "u_seed", "u_smooth_blend", "u_grain", "u_offset", "u_cursor_on", "u_cursor_effect", "u_cursor_strength", "u_cursor_radius"].map((name) => [name, gl.getUniformLocation(program, name)])) as Record<string, WebGLUniformLocation | null>;
     let lastWidth = 0;
@@ -844,6 +874,15 @@ function NativeShaderCanvas({
         lastWidth = width;
         lastHeight = height;
       }
+      try {
+        effectRenderer?.begin(width, height);
+      } catch (error) {
+        onErrorRef.current(error instanceof Error ? error.message : "Could not render effects");
+        effectRenderer?.dispose();
+        effectRenderer = undefined;
+        resources.renderer = undefined;
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, position);
       gl.viewport(0, 0, width, height); gl.useProgram(program);
       const set1 = (name: string, value: number) => gl.uniform1f(uniforms[name], value);
       gl.enableVertexAttribArray(attribute); gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
@@ -854,10 +893,13 @@ function NativeShaderCanvas({
       const colors = [...recipe.palette]; while (colors.length < 8) colors.push(colors.at(-1) || "#000000"); gl.uniform3fv(uniforms.u_colors, colors.slice(0, 8).map(hexToRgb).flat());
       set1("u_style", recipe.style); set1("u_intensity", recipe.intensity); set1("u_zoom", recipe.zoom); set1("u_warp", recipe.warp); set1("u_contrast", recipe.contrast); set1("u_speed", recipe.speed); set1("u_drift", recipe.drift); set1("u_animate", recipe.animate ? 1 : 0); set1("u_reverse", recipe.reverse ? 1 : 0); set1("u_rotate", recipe.rotate); set1("u_seed", recipe.seed); set1("u_smooth_blend", recipe.smoothBlend ? 1 : 0); set1("u_grain", recipe.grain); gl.uniform2f(uniforms.u_offset, recipe.offsetX, recipe.offsetY);
       set1("u_cursor_on", cursorActive ? 1 : 0); set1("u_cursor_effect", ["push", "repel", "swirl", "ripple", "spotlight"].indexOf(recipe.cursorEffect)); set1("u_cursor_strength", recipe.cursorStrength); set1("u_cursor_radius", recipe.cursorRadius);
-      gl.drawArrays(gl.TRIANGLES, 0, 3); if (cursorActive) { pointer.current.vx *= .92; pointer.current.vy *= .92; }
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      effectRenderer?.finish(effects, width, height, pixelRatio);
+      if (cursorActive) { pointer.current.vx *= .92; pointer.current.vy *= .92; }
       if (shouldAnimate || resized) frame.current = requestAnimationFrame(render);
     };
-    frame.current = requestAnimationFrame(render); return () => cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(render);
+    return () => cancelAnimationFrame(frame.current);
   }, [recipe, frozen, cursorActive, programVersion, keepRendering]);
 
   const move = (event: PointerEvent<HTMLCanvasElement>) => {

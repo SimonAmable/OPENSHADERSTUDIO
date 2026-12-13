@@ -1,3 +1,4 @@
+import { normalizeShaderEffects } from "./shader-effects";
 import type { MediaFilterId, MediaSource, Recipe, ThreeMaterialId, ThreeObjectId, VisualKind } from "./types";
 import {
   DEFAULT_ASCII_ANIMATION,
@@ -120,6 +121,7 @@ export function normalizeRecipe(input: Partial<Recipe> & { id?: string; name?: s
     cursorEffect: input.cursorEffect ?? "spotlight",
     cursorStrength: typeof input.cursorStrength === "number" ? input.cursorStrength : .5,
     cursorRadius: typeof input.cursorRadius === "number" ? input.cursorRadius : .5,
+    effects: normalizeShaderEffects(input.effects),
     glsl: typeof input.glsl === "string" ? input.glsl : fallbackGlsl,
   };
 }

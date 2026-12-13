@@ -1,3 +1,4 @@
+import type { ShaderEffect } from "./shader-effects";
 import type { RefObject } from "react";
 
 export type Tab = "presets" | "visuals" | "mockup";
@@ -230,6 +231,7 @@ export type Recipe = {
   cursorStrength: number;
   cursorRadius: number;
   glsl: string;
+  effects?: ShaderEffect[];
 };
 export type SavedPalette = { id: string; name: string; colors: string[] };
 export type ThemeOption = { key: string; name: string; colors: string[]; deletable?: boolean };
